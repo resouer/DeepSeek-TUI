@@ -420,6 +420,20 @@ pub fn is_chinese_system_locale() -> bool {
     false
 }
 
+/// Count the number of lines in a string.
+///
+/// Returns `0` for an empty string. A trailing newline does not add a
+/// phantom empty line — `"a\nb"` and `"a\nb\n"` both count as 2 — so the
+/// result matches how the text renders on screen rather than the raw
+/// separator count.
+#[must_use]
+pub fn count_lines(s: &str) -> usize {
+    if s.is_empty() {
+        return 0;
+    }
+    s.lines().count()
+}
+
 /// Estimate the total character count across message content blocks.
 #[must_use]
 pub fn estimate_message_chars(messages: &[Message]) -> usize {
@@ -509,6 +523,27 @@ mod tests {
             display_path_with_home(&PathBuf::from("/some/path"), None),
             "/some/path"
         );
+    }
+}
+
+#[cfg(test)]
+mod count_lines_tests {
+    use super::count_lines;
+
+    #[test]
+    fn empty_string_has_zero_lines() {
+        assert_eq!(count_lines(""), 0);
+    }
+
+    #[test]
+    fn single_line_has_one_line() {
+        assert_eq!(count_lines("hello"), 1);
+    }
+
+    #[test]
+    fn trailing_newline_does_not_add_phantom_line() {
+        assert_eq!(count_lines("a\nb"), 2);
+        assert_eq!(count_lines("a\nb\n"), 2);
     }
 }
 
