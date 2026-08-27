@@ -440,6 +440,14 @@ pub fn estimate_message_chars(messages: &[Message]) -> usize {
     total
 }
 
+/// Count the lines in `input` whose trimmed content is non-empty.
+///
+/// Lines consisting only of whitespace (spaces, tabs, etc.) do not count.
+#[must_use]
+pub fn count_nonempty_lines(input: &str) -> usize {
+    input.lines().filter(|line| !line.trim().is_empty()).count()
+}
+
 // Tests use `display_path_with_home` so they never mutate the global `HOME`
 // env var.  Mutating `HOME` via `std::env::set_var` is not thread-safe; Cargo
 // runs tests in parallel by default and CI runners are multi-core, so any test
@@ -448,7 +456,7 @@ pub fn estimate_message_chars(messages: &[Message]) -> usize {
 // without additional platform scaffolding.
 #[cfg(test)]
 mod tests {
-    use super::display_path_with_home;
+    use super::{count_nonempty_lines, display_path_with_home};
     use std::path::PathBuf;
 
     fn home(s: &str) -> Option<PathBuf> {
@@ -509,6 +517,29 @@ mod tests {
             display_path_with_home(&PathBuf::from("/some/path"), None),
             "/some/path"
         );
+    }
+
+    #[test]
+    fn count_nonempty_lines_empty_input_is_zero() {
+        assert_eq!(count_nonempty_lines(""), 0);
+    }
+
+    #[test]
+    fn count_nonempty_lines_ignores_blank_and_whitespace_lines() {
+        assert_eq!(count_nonempty_lines("\n\n"), 0);
+        assert_eq!(count_nonempty_lines("   \n\t\n  \t  "), 0);
+    }
+
+    #[test]
+    fn count_nonempty_lines_counts_only_non_blank_lines() {
+        // Mixed empty, whitespace-only, and content lines.
+        assert_eq!(count_nonempty_lines("alpha\n\n  \nbeta\n\tgamma"), 3);
+    }
+
+    #[test]
+    fn count_nonempty_lines_trailing_newline_adds_no_line() {
+        // `str::lines` does not yield a final empty line for a trailing `\n`.
+        assert_eq!(count_nonempty_lines("one\ntwo\n"), 2);
     }
 }
 
